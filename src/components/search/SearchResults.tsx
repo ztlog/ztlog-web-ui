@@ -10,13 +10,14 @@ import dynamic from 'next/dynamic';
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 import axios from 'axios';
 import dayjs from 'dayjs';
+import { parsePage, SEARCH_PARAM_MAX_LENGTH } from '@/lib/params';
 
 export default function SearchResults() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const type = searchParams.get('type') || 'TITLE_CONTENT';
-  const param = searchParams.get('param') || '';
-  const page = Number(searchParams.get('page') || '1');
+  const param = (searchParams.get('param') || '').trim().slice(0, SEARCH_PARAM_MAX_LENGTH);
+  const page = parsePage(searchParams.get('page'));
 
   const [ctnt, setCtnt] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
@@ -86,7 +87,7 @@ export default function SearchResults() {
                       return (
                         <span key={tag.tagNo}>
                           <Link
-                            href={`/tags?tagNo=${tag.tagNo}&tagName=${tag.tagName}`}
+                            href={`/tags?tagNo=${tag.tagNo}&tagName=${encodeURIComponent(tag.tagName)}`}
                             className="tag-link"
                           >
                             {tag.tagName}

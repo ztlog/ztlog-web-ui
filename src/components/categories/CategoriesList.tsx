@@ -33,9 +33,9 @@ export default function CategoriesList() {
 
         const cateNo = searchParams?.get('cateNo');
         const cateName = searchParams?.get('cateName');
-        if (cateNo && cateName) {
-          setSelectedCategory({ cateNo: Number(cateNo), cateNm: cateName });
-        }
+        // 다른 카테고리로 이동하면 1페이지부터, 파라미터가 없으면 전체 목록으로 돌아간다.
+        setPage(1);
+        setSelectedCategory(cateNo && cateName ? { cateNo: Number(cateNo), cateNm: cateName } : null);
       })
       .catch(function (error) {
         console.log(error);
@@ -118,7 +118,7 @@ export default function CategoriesList() {
                           return (
                             <span key={tag.tagNo}>
                               <Link
-                                href={`/tags?tagNo=${tag.tagNo}&tagName=${tag.tagName}`}
+                                href={`/tags?tagNo=${tag.tagNo}&tagName=${encodeURIComponent(tag.tagName)}`}
                                 className="tag-link"
                               >
                                 {tag.tagName}
@@ -132,7 +132,7 @@ export default function CategoriesList() {
                   </p>
                   <p>
                     <FontAwesomeIcon icon={faCalendarDays} />{' '}
-                    {dayjs(e.updDttm).format('YYYY년 M월 D일 h시 m분')}
+                    {dayjs(e.inpDttm).format('YYYY년 M월 D일 h시 m분')}
                   </p>
                 </div>
               </div>

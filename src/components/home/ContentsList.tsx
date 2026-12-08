@@ -9,13 +9,14 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTags, faFolder } from '@fortawesome/free-solid-svg-icons';
 import { faCalendarDays } from '@fortawesome/free-regular-svg-icons';
 import { useEffect, useState } from 'react';
+import { parsePage } from '@/lib/params';
 
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 
 export default function ContentsList() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const page = Number(searchParams.get('page') || '1');
+  const page = parsePage(searchParams.get('page'));
 
   const [ctnt, setCtnt] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
@@ -81,7 +82,7 @@ export default function ContentsList() {
                         return (
                           <span key={tag.tagNo}>
                             <Link
-                              href={`/tags?tagNo=${tag.tagNo}&tagName=${tag.tagName}`}
+                              href={`/tags?tagNo=${tag.tagNo}&tagName=${encodeURIComponent(tag.tagName)}`}
                               className="tag-link"
                             >
                               {tag.tagName}

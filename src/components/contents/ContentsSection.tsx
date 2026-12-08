@@ -37,18 +37,55 @@ export default function ContentsSection() {
     tags: [] as any[],
     category: null as any,
   });
+  const [status, setStatus] = useState<'loading' | 'ok' | 'notFound' | 'error'>('loading');
 
   useEffect(() => {
     if (!id) return;
+    setStatus('loading');
     axios
       .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents/${id}`)
       .then((response) => {
-        setPost(response.data.data);
+        const data = response.data?.data;
+        if (!data) {
+          setStatus('notFound');
+          return;
+        }
+        setPost(data);
+        setStatus('ok');
       })
-      .catch(function (error) {
-        console.log(error);
+      .catch((error) => {
+        // 404: 없는 글·삭제된 글(소프트 삭제), 400: 숫자가 아닌 게시물 번호
+        const code = error?.response?.status;
+        setStatus(code === 404 || code === 400 ? 'notFound' : 'error');
       });
   }, [id]);
+
+  if (status === 'loading') {
+    return (
+      <div className="col-md-10 col-lg-8 col-xl-7">
+        <div className="spinner-wrap">
+          <div className="spinner" />
+        </div>
+      </div>
+    );
+  }
+
+  if (status !== 'ok') {
+    return (
+      <div className="col-md-10 col-lg-8 col-xl-7">
+        <div className="article">
+          <h1>{status === 'notFound' ? '게시물을 찾을 수 없습니다.' : '게시물을 불러오지 못했습니다.'}</h1>
+          <hr className="my-4" />
+          <p>
+            {status === 'notFound'
+              ? '삭제되었거나 존재하지 않는 게시물입니다.'
+              : '잠시 후 다시 시도해 주세요.'}
+          </p>
+          <Link href="/" className="tag-link">홈으로 돌아가기</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="col-md-10 col-lg-8 col-xl-7">
@@ -87,7 +124,7 @@ export default function ContentsSection() {
                   return (
                     <span key={el.tagNo}>
                       <Link
-                        href={`/tags?tagNo=${el.tagNo}&tagName=${el.tagName}`}
+                        href={`/tags?tagNo=${el.tagNo}&tagName=${encodeURIComponent(el.tagName)}`}
                         className="tag-link"
                       >
                         {el.tagName}
