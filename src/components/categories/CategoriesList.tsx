@@ -132,7 +132,7 @@ export default function CategoriesList() {
                   </p>
                   <p>
                     <FontAwesomeIcon icon={faCalendarDays} />{' '}
-                    {dayjs(e.updDttm).format('YYYY년 M월 D일 h시 m분')}
+                    {dayjs(e.inpDttm).format('YYYY년 M월 D일 h시 m분')}
                   </p>
                 </div>
               </div>

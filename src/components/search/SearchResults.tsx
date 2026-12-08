@@ -10,12 +10,13 @@ import dynamic from 'next/dynamic';
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 import axios from 'axios';
 import dayjs from 'dayjs';
+import { SEARCH_PARAM_MAX_LENGTH } from '@/lib/params';
 
 export default function SearchResults() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const type = searchParams.get('type') || 'TITLE_CONTENT';
-  const param = searchParams.get('param') || '';
+  const param = (searchParams.get('param') || '').trim().slice(0, SEARCH_PARAM_MAX_LENGTH);
   const page = Number(searchParams.get('page') || '1');
 
   const [ctnt, setCtnt] = useState<any[]>([]);

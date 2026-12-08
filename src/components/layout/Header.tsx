@@ -7,6 +7,7 @@ import { faMagnifyingGlass, faBars, faMoon, faSun } from '@fortawesome/free-soli
 import { useState, useEffect } from 'react';
 import { useTheme } from '@/contexts';
 import { useRouter } from 'next/navigation';
+import { SEARCH_PARAM_MAX_LENGTH } from '@/lib/params';
 
 export default function Header() {
   const { theme, toggleTheme } = useTheme();
@@ -105,6 +106,7 @@ export default function Header() {
                     <input
                       type="text"
                       placeholder="검색어 입력..."
+                      maxLength={SEARCH_PARAM_MAX_LENGTH}
                       value={searchInput}
                       onChange={(e) => setSearchInput(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
