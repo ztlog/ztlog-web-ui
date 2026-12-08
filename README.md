@@ -1,73 +1,128 @@
 # ztlog-web-ui
 
-개발 블로그의 프론트엔드 웹 애플리케이션입니다. React와 TypeScript를 기반으로 구축되었으며, 백엔드 REST API와 통신하여 블로그 콘텐츠를 제공합니다.
+ztlog 개발 블로그(https://ztlog.io)의 프론트엔드입니다. 데이터는 모두 별도 Spring 백엔드(`ztlog-server-release`의 `ztlog-api` 모듈)의 `/front/api/v1/*` API에서 가져옵니다.
 
-<br>
+## 기술 스택
 
-### 🛠 기술 스택 (Tech Stack)
+- **Next.js 15** (App Router, `standalone` 출력)
+- **React 18**, **TypeScript 5**
+- **Redux Toolkit** (로딩·에러 메시지 상태)
+- **Bootstrap 5**(CDN)와 직접 작성한 CSS, 다크 모드 지원
+- **@uiw/react-markdown-preview** 본문 렌더링, **rehype-sanitize**로 XSS 방어
+- **Giscus** 댓글 (GitHub Discussions, `ztlog/ztlog-comment` 저장소)
+- **Google Analytics**
 
-| 분류 | 기술 |
-|------|------|
-| Framework | React 18, TypeScript 4.9 |
-| 상태관리 | Redux Toolkit |
-| 스타일링 | Tailwind CSS, DaisyUI |
-| HTTP 통신 | Axios |
-| 마크다운 렌더링 | React Markdown, @uiw/react-markdown-preview |
-| 댓글 시스템 | Giscus (GitHub 기반) |
-| 라우팅 | React Router DOM 6 |
-
-<br>
-
-### 🚀 주요 기능 (Features)
-
-- **게시글 목록** — 메인 화면에서 게시글 목록 조회 및 페이지네이션
-- **게시글 상세** — Markdown 형식의 본문 렌더링 및 댓글 기능
-- **태그 필터링** — 태그별 게시글 모아보기 및 브레드크럼 네비게이션
-- **반응형 레이아웃** — 모바일/데스크탑 대응 반응형 디자인
-- **사이드바** — 블로거 프로필 및 소셜 링크 표시
-
-<br>
-
-### 📂 프로젝트 구조 (Project Structure)
-
-```text
-src/
-├── contexts/           # 반응형 디자인 및 공통 상태를 위한 Context (WindowResize 등)
-├── pages/              # 이미지 자원 및 정적 리소스 관리
-├── routes/             # 페이지 단위 컴포넌트 및 라우팅 설정
-│   ├── About/          # 자기소개 및 마이페이지
-│   ├── Contents/       # 게시글 상세 조회 및 댓글 섹션
-│   ├── Home/           # 블로그 메인 화면 및 게시글 목록
-│   ├── Layout/         # Header, Footer, SideBar 등 공통 레이아웃
-│   ├── Tags/           # 태그별 게시글 모아보기
-│   └── RouteSetup.tsx  # 전체 라우팅 경로 정의
-├── store/              # Redux 기반 상태 관리 로직
-│   ├── copy/           # 복사 기능 관련 상태
-│   ├── errorMessage/   # 에러 메시지 처리 상태
-│   └── loading/        # 비동기 로딩 상태 관리
-├── styles/             # CSS 스타일 파일
-├── App.tsx             # 메인 앱 컴포넌트
-└── index.tsx           # 앱 진입점
-```
-
-<br>
-
-### ⚙️ 실행 방법 (Getting Started)
+## 시작하기
 
 ```bash
-# 의존성 설치
 npm install
-
-# 개발 서버 실행
-npm start
-
-# 프로덕션 빌드
-npm run build
+npm run dev      # http://localhost:3000
 ```
 
-<br>
+프로젝트 루트에 `.env.local`을 만듭니다.
 
-![js](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![js](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)
-![js](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![js](https://img.shields.io/badge/Redux-593D88?style=for-the-badge&logo=redux&logoColor=white)
+```env
+# 브라우저에서 API를 호출할 기본 경로
+NEXT_PUBLIC_BE_API_URL=/front/api/v1
+# 백엔드 origin. 기본값 http://localhost:8086
+BACKEND_URL=http://localhost:8086
+```
+
+| 명령 | 설명 |
+|------|------|
+| `npm run dev` | 개발 서버 |
+| `npm run build` | 프로덕션 빌드 |
+| `npm run start` | 빌드 결과 실행 |
+
+테스트 스위트는 없습니다. 변경 후에는 `npx tsc --noEmit`과 `npm run build`로 확인합니다.
+
+### 환경 변수
+
+| 변수 | 적용 시점 | 설명 |
+|------|-----------|------|
+| `NEXT_PUBLIC_BE_API_URL` | 빌드 | 브라우저가 호출하는 API 경로. Docker 빌드에서는 `/front/api/v1`로 고정 |
+| `BACKEND_URL` | 실행 | API 프록시·사이트맵·상세 페이지 메타데이터가 호출하는 백엔드 origin |
+| `IMAGE_ORIGINS` | 빌드 | 본문 이미지를 허용할 출처(CSP `img-src`). 공백으로 여러 개 지정, 기본값은 S3 버킷 |
+
+## 화면
+
+| 경로 | 화면 |
+|------|------|
+| `/` | 게시물 목록 (`?page=`) |
+| `/contents/[id]` | 게시물 상세, 댓글, 링크 공유. 없거나 삭제된 게시물은 404 |
+| `/categories` | 카테고리 트리. `?cateNo=&cateName=`이면 카테고리별 게시물 목록 |
+| `/tags` | 태그 목록. `?tagNo=&tagName=`이면 태그별 게시물 목록 |
+| `/search` | 검색 결과 (`?type=&param=&page=`, 검색어 최대 100자) |
+| `/about` | 블로그 소개 |
+| `/sitemap.xml` | 사이트맵. 요청 시점에 백엔드에서 게시물 목록을 받아 생성하고 1시간 캐시 |
+| `/robots.txt` | 크롤러 설정 |
+
+공통 레이아웃에는 헤더(About·카테고리·태그 메뉴, 검색, 다크 모드 전환), 왼쪽 사이드바(프로필, 카테고리), 오른쪽 사이드바(Trending Topics)가 있습니다.
+
+## 프로젝트 구조
+
+```
+src/
+├── app/
+│   ├── layout.tsx                 # Root layout (Bootstrap, GA, 테마 초기화)
+│   ├── providers.tsx              # Redux, Theme, Responsive 프로바이더
+│   ├── page.tsx                   # /
+│   ├── contents/[id]/
+│   │   ├── page.tsx               # 메타데이터 생성, 404 처리 (서버)
+│   │   └── ContentsView.tsx       # 본문 렌더링 (브라우저)
+│   ├── categories/page.tsx
+│   ├── tags/page.tsx
+│   ├── search/page.tsx
+│   ├── about/page.tsx
+│   ├── sitemap.ts
+│   ├── robots.ts
+│   └── front/api/v1/[...path]/route.ts   # 백엔드 API 프록시
+├── components/                    # 화면별 컴포넌트 (home, contents, categories, tags, search, about, layout)
+├── contexts/                      # 테마(다크 모드), 반응형 컨텍스트
+├── lib/
+│   ├── markdownSanitize.ts        # 본문 sanitize 스키마
+│   ├── params.ts                  # 검색어 길이, page 쿼리 해석
+│   ├── site.ts                    # 사이트 주소, 백엔드 주소, 한국 시간 날짜 해석
+│   └── fontawesome.ts
+├── store/                         # Redux (loading, errorMessage)
+└── styles/                        # 전역 CSS, 다크 모드 CSS
+```
+
+## API 연동
+
+브라우저는 `NEXT_PUBLIC_BE_API_URL`(`/front/api/v1`)로 요청하고, `app/front/api/v1/[...path]/route.ts`가 `BACKEND_URL`로 중계합니다. 백엔드에 연결할 수 없으면 502를 반환합니다.
+
+| 기능 | 메서드 | 엔드포인트 | 사용처 |
+|------|--------|-----------|--------|
+| 게시물 목록 | GET | `/contents?page=` | 홈, 사이트맵 |
+| 게시물 상세 | GET | `/contents/{ctntNo}` | 상세 화면, 상세 메타데이터 |
+| 게시물 검색 | GET | `/contents/search?type=&param=&page=` | 검색 |
+| 카테고리 목록 | GET | `/categories` | 카테고리, 왼쪽 사이드바 |
+| 카테고리별 게시물 | GET | `/categories/{cateNo}?page=` | 카테고리 |
+| 태그 목록 | GET | `/tags` | 태그, Trending Topics |
+| 태그별 게시물 | GET | `/tags/{tagNo}?page=` | 태그 |
+
+사이트맵과 상세 페이지 메타데이터는 서버에서 `BACKEND_URL`로 직접 호출합니다. 백엔드 날짜(`yyyy-MM-dd HH:mm:ss`)는 한국 시간으로 해석합니다.
+
+## 보안
+
+- 게시물 본문은 저장 시 sanitize되지 않으므로, 렌더링 단계에서 `rehype-sanitize`로 걸러냅니다(`lib/markdownSanitize.ts`).
+- `next.config.js`에서 CSP, `X-Content-Type-Options`, `X-Frame-Options` 헤더를 설정합니다. 외부 리소스는 Google Fonts, jsDelivr, Google Analytics, Giscus, 본문 이미지 출처(`IMAGE_ORIGINS`)만 허용합니다.
+
+## 배포
+
+배포는 수동입니다. 브랜치에 push하거나 머지해도 자동으로 배포되지 않고, GitHub Actions에서 workflow를 골라 "Run workflow"로 실행합니다. 각 workflow는 대상 브랜치가 아닌 브랜치로 실행하면 건너뜁니다.
+
+| workflow | 브랜치 | 이미지 | 포트 |
+|----------|--------|--------|------|
+| Deploy to PRD (`deploy.yml`) | `main` | Docker Hub `ztlog-web-ui:latest` | 3000 (`docker-compose.yml`) |
+| Deploy to DEV (`deploy-dev.yml`) | `develop` | GHCR `ztlog-web-ui:dev` | 3001 (`docker-compose.dev.yml`) |
+
+```bash
+gh workflow run "Deploy to PRD" --ref main
+gh workflow run "Deploy to DEV" --ref develop
+```
+
+workflow는 Docker 이미지를 빌드해 레지스트리에 올리고 EC2에서 `docker-compose`로 실행합니다. `BACKEND_URL`은 컨테이너 실행 시 주입합니다. 본문 이미지 출처를 바꾸려면 빌드 인자 `IMAGE_ORIGINS`를 넘깁니다.
+
+작업 브랜치는 PR로 `develop`에 머지한 뒤 `main`으로 올립니다. 백엔드 API에 의존하는 변경은 백엔드를 먼저 배포한 다음 프론트를 배포합니다.
