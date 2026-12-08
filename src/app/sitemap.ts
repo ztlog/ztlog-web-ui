@@ -1,7 +1,6 @@
 import type { MetadataRoute } from 'next';
+import { BACKEND_URL, SITE_URL, parseKstDate } from '@/lib/site';
 
-const SITE_URL = 'https://ztlog.io';
-const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8086';
 // 백엔드 목록 페이지 크기(ztlog-core CommonConstants.PAGE_SIZE)
 const ITEMS_PER_PAGE = 5;
 // 사이트맵 재생성 주기(초)
@@ -42,13 +41,6 @@ const fetchAllContents = async (): Promise<ContentItem[]> => {
     // 백엔드 장애 시 고정 페이지만 내보낸다.
     return [];
   }
-};
-
-// 백엔드 날짜는 시간대 없는 한국 시간(yyyy-MM-dd HH:mm:ss)이므로 +09:00으로 해석한다.
-const parseKstDate = (value?: string): Date | undefined => {
-  if (!value) return undefined;
-  const date = new Date(`${value.replace(' ', 'T')}+09:00`);
-  return Number.isNaN(date.getTime()) ? undefined : date;
 };
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
