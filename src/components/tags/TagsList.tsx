@@ -30,9 +30,9 @@ export default function TagList() {
 
         const tagNo = searchParams?.get('tagNo');
         const tagName = searchParams?.get('tagName');
-        if (tagNo && tagName) {
-          setSelectedTag({ tagNo: Number(tagNo), tagName });
-        }
+        // 다른 태그로 이동하면 1페이지부터, 파라미터가 없으면(/tags) 전체 태그 목록으로 돌아간다.
+        setPage(1);
+        setSelectedTag(tagNo && tagName ? { tagNo: Number(tagNo), tagName } : null);
       })
       .catch(function (error) {
         console.log(error);
@@ -115,7 +115,7 @@ export default function TagList() {
                           return (
                             <span key={tag.tagNo}>
                               <Link
-                                href={`/tags?tagNo=${tag.tagNo}&tagName=${tag.tagName}`}
+                                href={`/tags?tagNo=${tag.tagNo}&tagName=${encodeURIComponent(tag.tagName)}`}
                                 className="tag-link"
                               >
                                 {tag.tagName}

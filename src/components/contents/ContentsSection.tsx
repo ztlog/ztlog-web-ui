@@ -119,7 +119,7 @@ export default function ContentsSection() {
                   return (
                     <span key={el.tagNo}>
                       <Link
-                        href={`/tags?tagNo=${el.tagNo}&tagName=${el.tagName}`}
+                        href={`/tags?tagNo=${el.tagNo}&tagName=${encodeURIComponent(el.tagName)}`}
                         className="tag-link"
                       >
                         {el.tagName}
