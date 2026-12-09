@@ -1,6 +1,6 @@
 # 마이그레이션: CRA → Next.js 15
 
-> **기록용 문서입니다 (2026-12-08 기준).** CRA → Next.js 마이그레이션 당시의 기록이라 현재 코드와 다릅니다. API 프록시는 `next.config.js`의 rewrites가 아니라 `app/front/api/v1/[...path]/route.ts`가 `BACKEND_URL`로 중계하고, `next.config.js`에는 CSP 등 보안 헤더가 추가되었습니다. 카테고리(`/categories`)·검색(`/search`) 화면과 사이트맵(`/sitemap.xml`)·`robots.txt`가 추가되었고, 게시물 상세는 서버에서 메타데이터를 만들고 없는 게시물은 404로 응답합니다. 현재 구조와 API는 [README.md](README.md)를 참고하세요.
+> **기록용 문서입니다 (2026-12-08 기준).** CRA → Next.js 마이그레이션 당시의 기록이라 현재 코드와 다릅니다. API 프록시는 `next.config.js`의 rewrites가 아니라 `app/front/api/v1/[...path]/route.ts`가 `BACKEND_URL`로 중계하고, `next.config.js`에는 CSP 등 보안 헤더가 추가되었습니다. 카테고리(`/categories`)·검색(`/search`) 화면과 사이트맵(`/sitemap.xml`)·`robots.txt`가 추가되었고, 게시물 상세는 서버에서 메타데이터를 만들고 없는 게시물은 404로 응답합니다. 사용처가 없던 Redux 스토어(`src/store`)와 관련 의존성은 제거되었습니다. 현재 구조와 API는 [README.md](README.md)를 참고하세요.
 
 ## 개요
 
