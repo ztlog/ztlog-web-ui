@@ -5,23 +5,36 @@ import dynamic from 'next/dynamic';
 import axios from 'axios';
 import dayjs from 'dayjs';
 import { useSearchParams, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTags, faFolder } from '@fortawesome/free-solid-svg-icons';
 import { faCalendarDays } from '@fortawesome/free-regular-svg-icons';
+import { getErrorMessage } from '@/lib/apiError';
+import { PAGE_SIZE, parsePage } from '@/lib/params';
 
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 
 export default function CategoriesList() {
   const [categories, setCategories] = useState<any[]>([]);
-  const [selectedCategory, setSelectedCategory] = useState<any>(null);
+  const [categoriesError, setCategoriesError] = useState<string | null>(null);
   const [ctnt, setCtnt] = useState<any[]>([]);
-  const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
+  const [error, setError] = useState<string | null>(null);
 
   const searchParams = useSearchParams();
   const router = useRouter();
+
+  // 선택한 카테고리와 페이지는 URL로만 정한다. 게시물을 봤다가 뒤로 와도 보던 페이지가 유지되고,
+  // 전체 카테고리 조회가 실패해도 선택한 카테고리의 게시물은 볼 수 있다. 파라미터가 없으면 전체 목록을 보여준다.
+  const cateNo = searchParams.get('cateNo');
+  const cateName = searchParams.get('cateName');
+  const page = parsePage(searchParams.get('page'));
+  const selectedCategory = useMemo(
+    () => (cateNo && cateName ? { cateNo: Number(cateNo), cateNm: cateName } : null),
+    [cateNo, cateName]
+  );
 
   useEffect(() => {
     axios
@@ -30,21 +43,16 @@ export default function CategoriesList() {
         const data: any[] = response.data.data || [];
         const unique = data.filter((c, i, arr) => arr.findIndex((x) => x.cateNo === c.cateNo) === i);
         setCategories(unique);
-
-        const cateNo = searchParams?.get('cateNo');
-        const cateName = searchParams?.get('cateName');
-        // 다른 카테고리로 이동하면 1페이지부터, 파라미터가 없으면 전체 목록으로 돌아간다.
-        setPage(1);
-        setSelectedCategory(cateNo && cateName ? { cateNo: Number(cateNo), cateNm: cateName } : null);
       })
-      .catch(function (error) {
-        console.log(error);
+      .catch((err) => {
+        setCategoriesError(getErrorMessage(err));
       });
-  }, [searchParams]);
+  }, []);
 
   useEffect(() => {
     if (!selectedCategory) return;
     setLoading(true);
+    setError(null);
 
     axios
       .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories/${selectedCategory.cateNo}?page=${page}`)
@@ -54,23 +62,27 @@ export default function CategoriesList() {
         setTotal(dataObj?.totalCount || 0);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         setCtnt([]);
         setTotal(0);
+        setError(getErrorMessage(err));
         setLoading(false);
       });
   }, [selectedCategory, page]);
 
+  const categoryUrl = (category: { cateNo: number; cateNm: string }) =>
+    `/categories?cateNo=${category.cateNo}&cateName=${encodeURIComponent(category.cateNm)}`;
+
   const handleCategoryClick = (category: any) => {
-    router.push(`/categories?cateNo=${category.cateNo}&cateName=${encodeURIComponent(category.cateNm)}`);
+    router.push(categoryUrl(category));
   };
 
   const handleBack = () => {
-    router.push('/');
+    router.push('/categories');
   };
 
-  const handlePageChange = (page: number) => {
-    setPage(page);
+  const handlePageChange = (p: number) => {
+    if (selectedCategory) router.push(`${categoryUrl(selectedCategory)}&page=${p}`);
   };
 
   if (selectedCategory) {
@@ -78,11 +90,11 @@ export default function CategoriesList() {
       <div className="col-md-10 col-lg-8 col-xl-7 list-section list-section-padded">
         <div className="tag-breadcrumb">
           <button className="breadcrumb-link" onClick={handleBack}>
-            HOME
+            Categories
           </button>
           <span className="breadcrumb-sep">/</span>
           <span className="breadcrumb-current">{selectedCategory.cateNm}</span>
-          <span className="breadcrumb-count">{total}</span>
+          {!error && <span className="breadcrumb-count">{total}</span>}
         </div>
         <hr className="my-4" />
         <div className="list-content">
@@ -90,6 +102,8 @@ export default function CategoriesList() {
             <div className="spinner-wrap">
               <div className="spinner" />
             </div>
+          ) : error ? (
+            <p>{error}</p>
           ) : ctnt.length > 0 ? (
             ctnt.map((e) => (
               <div key={e.ctntNo} className="post-preview">
@@ -132,7 +146,7 @@ export default function CategoriesList() {
                   </p>
                   <p>
                     <FontAwesomeIcon icon={faCalendarDays} />{' '}
-                    {dayjs(e.inpDttm).format('YYYY년 M월 D일 h시 m분')}
+                    {dayjs(e.inpDttm).format('YYYY년 M월 D일 H시 m분')}
                   </p>
                 </div>
               </div>
@@ -145,7 +159,7 @@ export default function CategoriesList() {
           {!loading && total > 0 && (
             <Pagination
               activePage={page}
-              itemsCountPerPage={5}
+              itemsCountPerPage={PAGE_SIZE}
               totalItemsCount={Math.max(0, total)}
               pageRangeDisplayed={5}
               prevPageText={'‹'}
@@ -168,6 +182,7 @@ export default function CategoriesList() {
         <span className="breadcrumb-current">All</span>
       </div>
       <hr className="my-4" />
+      {categoriesError && <p>{categoriesError}</p>}
       <div className="cate-tree">
         {categories.map((e) => (
           <div key={e.cateNo}>

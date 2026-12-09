@@ -10,7 +10,8 @@ import dynamic from 'next/dynamic';
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 import axios from 'axios';
 import dayjs from 'dayjs';
-import { parsePage, SEARCH_PARAM_MAX_LENGTH } from '@/lib/params';
+import { parsePage, SEARCH_PARAM_MAX_LENGTH, PAGE_SIZE } from '@/lib/params';
+import { getErrorMessage } from '@/lib/apiError';
 
 export default function SearchResults() {
   const router = useRouter();
@@ -22,10 +23,13 @@ export default function SearchResults() {
   const [ctnt, setCtnt] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!param) return;
     setLoading(true);
+    setError(null);
 
     axios
       .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents/search`, {
@@ -37,9 +41,10 @@ export default function SearchResults() {
         setTotal(dataObj?.totalCount || 0);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         setCtnt([]);
         setTotal(0);
+        setError(getErrorMessage(err));
         setLoading(false);
       });
   }, [type, param, page]);
@@ -52,13 +57,15 @@ export default function SearchResults() {
     <div className="col-md-10 col-lg-8 col-xl-7" style={{ padding: '50px' }}>
       <div className="tag-breadcrumb">
         <span className="breadcrumb-current">검색: {param}</span>
-        {!loading && <span className="breadcrumb-count">{total}</span>}
+        {!loading && !error && <span className="breadcrumb-count">{total}</span>}
       </div>
       <hr className="my-4" />
       {loading ? (
         <div className="spinner-wrap">
           <div className="spinner" />
         </div>
+      ) : error ? (
+        <p>{error}</p>
       ) : ctnt.length > 0 ? (
         ctnt.map((e) => (
           <div key={e.ctntNo} className="post-preview">
@@ -101,7 +108,7 @@ export default function SearchResults() {
               </p>
               <p>
                 <FontAwesomeIcon icon={faCalendarDays} />{' '}
-                {dayjs(e.inpDttm).format('YYYY년 M월 D일 h시 m분')}
+                {dayjs(e.inpDttm).format('YYYY년 M월 D일 H시 m분')}
               </p>
             </div>
           </div>
@@ -113,7 +120,7 @@ export default function SearchResults() {
         {!loading && total > 0 && (
           <Pagination
             activePage={page}
-            itemsCountPerPage={5}
+            itemsCountPerPage={PAGE_SIZE}
             totalItemsCount={Math.max(0, total)}
             pageRangeDisplayed={5}
             prevPageText={'‹'}

@@ -1,8 +1,7 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL, SITE_URL, parseKstDate } from '@/lib/site';
+import { PAGE_SIZE } from '@/lib/params';
 
-// 백엔드 목록 페이지 크기(ztlog-core CommonConstants.PAGE_SIZE)
-const ITEMS_PER_PAGE = 5;
 // 사이트맵 재생성 주기(초)
 const REVALIDATE_SECONDS = 3600;
 
@@ -30,7 +29,7 @@ const fetchAllContents = async (): Promise<ContentItem[]> => {
   try {
     const first = await fetchContentPage(1);
     const { list = [], totalCount = 0 } = first?.data || {};
-    const totalPages = Math.ceil(totalCount / ITEMS_PER_PAGE);
+    const totalPages = Math.ceil(totalCount / PAGE_SIZE);
     if (totalPages <= 1) return list;
 
     const rest = await Promise.all(

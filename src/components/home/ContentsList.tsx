@@ -9,7 +9,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faTags, faFolder } from '@fortawesome/free-solid-svg-icons';
 import { faCalendarDays } from '@fortawesome/free-regular-svg-icons';
 import { useEffect, useState } from 'react';
-import { parsePage } from '@/lib/params';
+import { parsePage, PAGE_SIZE } from '@/lib/params';
+import { getErrorMessage } from '@/lib/apiError';
 
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 
@@ -21,9 +22,12 @@ export default function ContentsList() {
   const [ctnt, setCtnt] = useState<any[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setLoading(true);
+    setError(null);
 
     axios
       .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents?page=${page}`)
@@ -36,9 +40,10 @@ export default function ContentsList() {
         setTotal(totalCount);
         setLoading(false);
       })
-      .catch(() => {
+      .catch((err) => {
         setCtnt([]);
         setTotal(0);
+        setError(getErrorMessage(err));
         setLoading(false);
       });
   }, [page]);
@@ -54,6 +59,8 @@ export default function ContentsList() {
           <div className="spinner-wrap">
             <div className="spinner" />
           </div>
+        ) : error ? (
+          <p>{error}</p>
         ) : ctnt.length > 0 ? (
           ctnt.map((e) => (
             <div key={e.ctntNo} className="post-preview">
@@ -96,7 +103,7 @@ export default function ContentsList() {
                 </p>
                 <p>
                   <FontAwesomeIcon icon={faCalendarDays} />{' '}
-                  {dayjs(e.inpDttm).format('YYYY년 M월 D일 h시 m분')}
+                  {dayjs(e.inpDttm).format('YYYY년 M월 D일 H시 m분')}
                 </p>
               </div>
             </div>
@@ -111,7 +118,7 @@ export default function ContentsList() {
         ) : (
           <Pagination
             activePage={page}
-            itemsCountPerPage={5}
+            itemsCountPerPage={PAGE_SIZE}
             totalItemsCount={Math.max(0, total)}
             pageRangeDisplayed={5}
             prevPageText={'‹'}

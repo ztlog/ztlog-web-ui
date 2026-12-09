@@ -6,10 +6,9 @@ ztlog 개발 블로그(https://ztlog.io)의 프론트엔드입니다. 데이터�
 
 - **Next.js 15** (App Router, `standalone` 출력)
 - **React 18**, **TypeScript 5**
-- **Redux Toolkit** (로딩·에러 메시지 상태)
 - **Bootstrap 5**(CDN)와 직접 작성한 CSS, 다크 모드 지원
 - **@uiw/react-markdown-preview** 본문 렌더링, **rehype-sanitize**로 XSS 방어
-- **Giscus** 댓글 (GitHub Discussions, `ztlog/ztlog-comment` 저장소)
+- **Giscus** 댓글 (GitHub Discussions, `ztlog/ztlog-comment` 저장소). 게시물마다 `/contents/{게시물 번호}` 제목의 Discussion에 연결하며, 백엔드 댓글 통계가 이 제목으로 게시물을 찾으므로 형식을 바꾸지 않습니다.
 - **Google Analytics**
 
 ## 시작하기
@@ -41,7 +40,7 @@ BACKEND_URL=http://localhost:8086
 | 변수 | 적용 시점 | 설명 |
 |------|-----------|------|
 | `NEXT_PUBLIC_BE_API_URL` | 빌드 | 브라우저가 호출하는 API 경로. Docker 빌드에서는 `/front/api/v1`로 고정 |
-| `BACKEND_URL` | 실행 | API 프록시·사이트맵·상세 페이지 메타데이터가 호출하는 백엔드 origin |
+| `BACKEND_URL` | 실행 | API 프록시·사이트맵·게시물 상세 페이지가 호출하는 백엔드 origin |
 | `IMAGE_ORIGINS` | 빌드 | 본문 이미지를 허용할 출처(CSP `img-src`). 공백으로 여러 개 지정, 기본값은 S3 버킷 |
 
 ## 화면
@@ -49,9 +48,9 @@ BACKEND_URL=http://localhost:8086
 | 경로 | 화면 |
 |------|------|
 | `/` | 게시물 목록 (`?page=`) |
-| `/contents/[id]` | 게시물 상세, 댓글, 링크 공유. 없거나 삭제된 게시물은 404 |
-| `/categories` | 카테고리 트리. `?cateNo=&cateName=`이면 카테고리별 게시물 목록 |
-| `/tags` | 태그 목록. `?tagNo=&tagName=`이면 태그별 게시물 목록 |
+| `/contents/[id]` | 게시물 상세, 댓글, 링크 공유. 서버에서 조회해 렌더링하고, 없거나 삭제된 게시물은 404 |
+| `/categories` | 카테고리 트리. `?cateNo=&cateName=&page=`이면 카테고리별 게시물 목록 |
+| `/tags` | 태그 목록. `?tagNo=&tagName=&page=`이면 태그별 게시물 목록 |
 | `/search` | 검색 결과 (`?type=&param=&page=`, 검색어 최대 100자) |
 | `/about` | 블로그 소개 |
 | `/sitemap.xml` | 사이트맵. 요청 시점에 백엔드에서 게시물 목록을 받아 생성하고 1시간 캐시 |
@@ -65,11 +64,11 @@ BACKEND_URL=http://localhost:8086
 src/
 ├── app/
 │   ├── layout.tsx                 # Root layout (Bootstrap, GA, 테마 초기화)
-│   ├── providers.tsx              # Redux, Theme, Responsive 프로바이더
+│   ├── providers.tsx              # Theme, Responsive 프로바이더
 │   ├── page.tsx                   # /
 │   ├── contents/[id]/
-│   │   ├── page.tsx               # 메타데이터 생성, 404 처리 (서버)
-│   │   └── ContentsView.tsx       # 본문 렌더링 (브라우저)
+│   │   ├── page.tsx               # 게시물 조회, 메타데이터 생성, 404·오류 처리 (서버)
+│   │   └── ContentsView.tsx       # 본문 렌더링 (브라우저, 서버에서 받은 게시물 사용)
 │   ├── categories/page.tsx
 │   ├── tags/page.tsx
 │   ├── search/page.tsx
@@ -80,29 +79,29 @@ src/
 ├── components/                    # 화면별 컴포넌트 (home, contents, categories, tags, search, about, layout)
 ├── contexts/                      # 테마(다크 모드), 반응형 컨텍스트
 ├── lib/
+│   ├── apiError.ts                # API 오류 응답에서 백엔드 오류 문구(message) 추출
 │   ├── markdownSanitize.ts        # 본문 sanitize 스키마
 │   ├── params.ts                  # 검색어 길이, page 쿼리 해석
 │   ├── site.ts                    # 사이트 주소, 백엔드 주소, 한국 시간 날짜 해석
 │   └── fontawesome.ts
-├── store/                         # Redux (loading, errorMessage)
 └── styles/                        # 전역 CSS, 다크 모드 CSS
 ```
 
 ## API 연동
 
-브라우저는 `NEXT_PUBLIC_BE_API_URL`(`/front/api/v1`)로 요청하고, `app/front/api/v1/[...path]/route.ts`가 `BACKEND_URL`로 중계합니다. 백엔드에 연결할 수 없으면 502를 반환합니다.
+브라우저는 `NEXT_PUBLIC_BE_API_URL`(`/front/api/v1`)로 요청하고, `app/front/api/v1/[...path]/route.ts`가 `BACKEND_URL`로 중계합니다. 조회(GET)만 중계하고 `.`·`..`이 들어간 경로는 거부하며, 백엔드에 연결할 수 없으면 502를 반환합니다. 오류 응답의 `message`(백엔드 문구)를 화면에 그대로 표시합니다.
 
 | 기능 | 메서드 | 엔드포인트 | 사용처 |
 |------|--------|-----------|--------|
 | 게시물 목록 | GET | `/contents?page=` | 홈, 사이트맵 |
-| 게시물 상세 | GET | `/contents/{ctntNo}` | 상세 화면, 상세 메타데이터 |
+| 게시물 상세 | GET | `/contents/{ctntNo}` | 상세 화면·메타데이터 (서버에서 요청마다 조회) |
 | 게시물 검색 | GET | `/contents/search?type=&param=&page=` | 검색 |
 | 카테고리 목록 | GET | `/categories` | 카테고리, 왼쪽 사이드바 |
 | 카테고리별 게시물 | GET | `/categories/{cateNo}?page=` | 카테고리 |
 | 태그 목록 | GET | `/tags` | 태그, Trending Topics |
 | 태그별 게시물 | GET | `/tags/{tagNo}?page=` | 태그 |
 
-사이트맵과 상세 페이지 메타데이터는 서버에서 `BACKEND_URL`로 직접 호출합니다. 백엔드 날짜(`yyyy-MM-dd HH:mm:ss`)는 한국 시간으로 해석합니다.
+사이트맵과 게시물 상세 페이지는 서버에서 `BACKEND_URL`로 직접 호출합니다. 백엔드 날짜(`yyyy-MM-dd HH:mm:ss`)는 한국 시간으로 해석합니다.
 
 ## 보안
 
