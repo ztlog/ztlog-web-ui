@@ -1,37 +1,37 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { BACKEND_URL, SITE_NAME, SITE_URL, parseKstDate } from '@/lib/site';
+import type { ContentDetail } from '@/types/content';
 import ContentsView from './ContentsView';
 
-// 메타데이터용 게시물 조회 캐시 주기(초)
-const REVALIDATE_SECONDS = 3600;
 const DESCRIPTION_MAX_LENGTH = 150;
+// 응답 자체를 받지 못한 경우의 문구. API 프록시의 연결 실패 문구와 같다.
+const NO_RESPONSE_MESSAGE = '서버에 연결할 수 없습니다.';
 
 type PageProps = { params: Promise<{ id: string }> };
 
-type Content = {
-  title: string;
-  body?: string;
-  tags?: { tagName: string }[];
-  inpDttm?: string;
-  updDttm?: string;
-};
+type FetchResult =
+  | { status: 'ok'; content: ContentDetail }
+  | { status: 'notFound' }
+  | { status: 'error'; message: string };
 
-// null: 없는 게시물(삭제 포함), undefined: 조회 실패(백엔드 장애 등)
-const fetchContent = async (id: string): Promise<Content | null | undefined> => {
-  if (!/^\d+$/.test(id)) return null;
+// 본문도 이 결과로 그리므로 캐시하지 않는다(수정·삭제가 바로 반영되도록).
+// cache()로 감싸 한 요청 안의 generateMetadata와 페이지가 백엔드를 한 번만 호출한다.
+const fetchContent = cache(async (id: string): Promise<FetchResult> => {
+  if (!/^\d+$/.test(id)) return { status: 'notFound' };
   try {
-    const res = await fetch(`${BACKEND_URL}/front/api/v1/contents/${id}`, {
-      next: { revalidate: REVALIDATE_SECONDS },
-    });
-    if (res.status === 404 || res.status === 400) return null;
-    if (!res.ok) return undefined;
-    const json = await res.json();
-    return json?.data ?? null;
+    const res = await fetch(`${BACKEND_URL}/front/api/v1/contents/${id}`, { cache: 'no-store' });
+    // 404: 없는 글·삭제된 글(소프트 삭제), 400: 잘못된 게시물 번호
+    if (res.status === 404 || res.status === 400) return { status: 'notFound' };
+    const json = await res.json().catch(() => null);
+    if (!res.ok) return { status: 'error', message: json?.message || NO_RESPONSE_MESSAGE };
+    return json?.data ? { status: 'ok', content: json.data } : { status: 'notFound' };
   } catch {
-    return undefined;
+    return { status: 'error', message: NO_RESPONSE_MESSAGE };
   }
-};
+});
 
 // 마크다운 본문에서 문법을 걷어내 검색 결과·링크 미리보기용 설명을 만든다.
 const toDescription = (markdown = ''): string => {
@@ -50,8 +50,9 @@ const toDescription = (markdown = ''): string => {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const content = await fetchContent(id);
-  if (!content) return {};
+  const result = await fetchContent(id);
+  if (result.status !== 'ok') return {};
+  const { content } = result;
 
   const url = `${SITE_URL}/contents/${id}`;
   const description = toDescription(content.body);
@@ -74,8 +75,21 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ContentsPage({ params }: PageProps) {
   const { id } = await params;
+  const result = await fetchContent(id);
   // 없는·삭제된 게시물은 404 상태로 응답해 검색엔진 색인에서 빠지게 한다.
-  // 조회 실패(백엔드 장애)는 404로 처리하지 않고 화면에서 오류를 안내한다.
-  if ((await fetchContent(id)) === null) notFound();
-  return <ContentsView />;
+  if (result.status === 'notFound') notFound();
+  // 조회 실패(백엔드 장애)는 404로 처리하지 않고 백엔드 오류 문구로 안내한다.
+  if (result.status === 'error') {
+    return (
+      <div className="col-md-10 col-lg-8 col-xl-7">
+        <div className="article">
+          <h1>게시물을 불러오지 못했습니다.</h1>
+          <hr className="my-4" />
+          <p>{result.message}</p>
+          <Link href="/" className="tag-link">홈으로 돌아가기</Link>
+        </div>
+      </div>
+    );
+  }
+  return <ContentsView post={result.content} />;
 }
