@@ -113,9 +113,7 @@ export default function ContentsList() {
         )}
       </div>
       <div className="d-flex justify-content-center mb-4 pagnation">
-        {loading ? (
-          <> </>
-        ) : (
+        {!loading && total > 0 && (
           <Pagination
             activePage={page}
             itemsCountPerPage={PAGE_SIZE}
