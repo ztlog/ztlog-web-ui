@@ -1,9 +1,8 @@
 name: Deploy to DEV
 
+# 자동 배포 없음: GitHub Actions 화면에서 Run workflow로 develop 브랜치를 골라 수동 실행
 on:
-  push:
-    branches:
-      - develop
+  workflow_dispatch:
 
 env:
   REGISTRY: ghcr.io
@@ -12,6 +11,8 @@ env:
 jobs:
   build-and-push:
     name: Build & Push Docker Image (DEV)
+    # 개발 배포 전용이므로 develop이 아닌 브랜치로 실행하면 건너뛴다 (deploy 잡도 함께 건너뜀)
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     permissions:
       contents: read

@@ -11,7 +11,8 @@ export default function RightSideBar() {
     axios
       .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/tags`)
       .then((response) => {
-        setTags(response.data.data || []);
+        // 게시물이 없는 태그(게시물 삭제 후 남은 태그)는 Trending Topics에 표시하지 않는다.
+        setTags((response.data.data || []).filter((tag: any) => tag.count > 0));
       })
       .catch(() => {});
   }, []);

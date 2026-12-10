@@ -14,6 +14,9 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NEXT_PUBLIC_BE_API_URL=/front/api/v1
+# 본문 이미지 출처(CSP img-src). 비워두면 next.config.js의 기본값(S3 버킷)을 쓴다.
+ARG IMAGE_ORIGINS=""
+ENV IMAGE_ORIGINS=${IMAGE_ORIGINS}
 RUN npm run build
 
 # ── runner: 실행 이미지 ───────────────────────────
