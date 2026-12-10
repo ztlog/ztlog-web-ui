@@ -13,10 +13,7 @@ const defaultContextValue: ContextType = {
 export const ResponsiveContext =
   createContext<ContextType>(defaultContextValue);
 
-type ResponsiveProviderProps = {};
-export const ResponsiveProvider: FC<
-  PropsWithChildren<ResponsiveProviderProps>
-> = ({ children, ...props }) => {
+export const ResponsiveProvider: FC<PropsWithChildren> = ({ children }) => {
   const [width] = useWindowResize();
 
   const breakpoint =
@@ -34,7 +31,7 @@ export const ResponsiveProvider: FC<
     breakpoint,
   };
 
-  return <ResponsiveContext.Provider value={value} children={children} />;
+  return <ResponsiveContext.Provider value={value}>{children}</ResponsiveContext.Provider>;
 };
 
 export const useResponsive = () => {

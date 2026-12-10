@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
+import type { ApiResponse } from '@/types/api';
+import type { Tag } from '@/types/tag';
 
 export default function RightSideBar() {
-  const [tags, setTags] = useState<any[]>([]);
+  const [tags, setTags] = useState<Tag[]>([]);
 
   useEffect(() => {
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/tags`)
+      .get<ApiResponse<Tag[]>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/tags`)
       .then((response) => {
         // 게시물이 없는 태그(게시물 삭제 후 남은 태그)는 Trending Topics에 표시하지 않는다.
-        setTags((response.data.data || []).filter((tag: any) => tag.count > 0));
+        setTags((response.data.data || []).filter((tag) => tag.count > 0));
       })
       .catch(() => {});
   }, []);

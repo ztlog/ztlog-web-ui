@@ -8,25 +8,31 @@ import { faGithub, faTwitter } from '@fortawesome/free-brands-svg-icons';
 import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import axios from 'axios';
+import type { ApiResponse } from '@/types/api';
+import type { Category } from '@/types/category';
 
 export default function SideBar() {
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const router = useRouter();
 
   const toggleExpand = (cateNo: number) => {
     setExpanded((prev) => {
       const next = new Set(prev);
-      next.has(cateNo) ? next.delete(cateNo) : next.add(cateNo);
+      if (next.has(cateNo)) {
+        next.delete(cateNo);
+      } else {
+        next.add(cateNo);
+      }
       return next;
     });
   };
 
   useEffect(() => {
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories`)
+      .get<ApiResponse<Category[]>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories`)
       .then((response) => {
-        const data: any[] = response.data.data || [];
+        const data = response.data.data || [];
         const unique = data.filter((c, i, arr) => arr.findIndex((x) => x.cateNo === c.cateNo) === i);
         setCategories(unique);
       })
@@ -126,7 +132,7 @@ export default function SideBar() {
                     </Link>
                   )}
                 </li>
-                {expanded.has(cate.cateNo) && cate.categories && cate.categories.map((sub: any) => (
+                {expanded.has(cate.cateNo) && cate.categories && cate.categories.map((sub) => (
                   <li key={sub.cateNo} style={{ paddingLeft: '1.2rem' }}>
                     <Link href={`/categories?cateNo=${sub.cateNo}&cateName=${encodeURIComponent(sub.cateNm)}`}>
                       <span>└ {sub.cateNm}</span>

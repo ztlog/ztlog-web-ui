@@ -15,9 +15,7 @@ const defaultContextValue: ContextType = {
 
 export const ThemeContext = createContext<ContextType>(defaultContextValue);
 
-type ThemeProviderProps = {};
-
-export const ThemeProvider: FC<PropsWithChildren<ThemeProviderProps>> = ({
+export const ThemeProvider: FC<PropsWithChildren> = ({
   children,
 }) => {
   const [theme, setTheme] = useLocalStorage<Theme>(
@@ -38,7 +36,7 @@ export const ThemeProvider: FC<PropsWithChildren<ThemeProviderProps>> = ({
     toggleTheme,
   };
 
-  return <ThemeContext.Provider value={value} children={children} />;
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => {

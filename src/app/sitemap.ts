@@ -1,6 +1,8 @@
 import type { MetadataRoute } from 'next';
 import { BACKEND_URL, SITE_URL, parseKstDate } from '@/lib/site';
 import { PAGE_SIZE } from '@/lib/params';
+import type { ApiResponse } from '@/types/api';
+import type { ContentList, ContentSummary } from '@/types/content';
 
 // 사이트맵 재생성 주기(초)
 const REVALIDATE_SECONDS = 3600;
@@ -8,27 +10,18 @@ const REVALIDATE_SECONDS = 3600;
 // 빌드 시점(Docker 빌드)에는 백엔드에 접근할 수 없으므로, 요청 시점에 실행 환경의 BACKEND_URL로 생성한다.
 export const dynamic = 'force-dynamic';
 
-type ContentItem = {
-  ctntNo: number;
-  inpDttm?: string;
-  updDttm?: string;
-};
-
-type ContentListResponse = {
-  data?: { list?: ContentItem[]; totalCount?: number };
-};
-
-const fetchContentPage = async (page: number): Promise<ContentListResponse | null> => {
+const fetchContentPage = async (page: number): Promise<ApiResponse<ContentList> | null> => {
   const res = await fetch(`${BACKEND_URL}/front/api/v1/contents?page=${page}`, {
     next: { revalidate: REVALIDATE_SECONDS },
   });
   return res.ok ? res.json() : null;
 };
 
-const fetchAllContents = async (): Promise<ContentItem[]> => {
+const fetchAllContents = async (): Promise<ContentSummary[]> => {
   try {
     const first = await fetchContentPage(1);
-    const { list = [], totalCount = 0 } = first?.data || {};
+    const list = first?.data?.list || [];
+    const totalCount = first?.data?.totalCount || 0;
     const totalPages = Math.ceil(totalCount / PAGE_SIZE);
     if (totalPages <= 1) return list;
 

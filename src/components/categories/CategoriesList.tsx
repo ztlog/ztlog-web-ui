@@ -11,13 +11,16 @@ import { faTags, faFolder } from '@fortawesome/free-solid-svg-icons';
 import { faCalendarDays } from '@fortawesome/free-regular-svg-icons';
 import { getErrorMessage } from '@/lib/apiError';
 import { PAGE_SIZE, parsePage } from '@/lib/params';
+import type { ApiResponse } from '@/types/api';
+import type { Category } from '@/types/category';
+import type { CategoryInfo, ContentList, ContentSummary } from '@/types/content';
 
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 
 export default function CategoriesList() {
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
-  const [ctnt, setCtnt] = useState<any[]>([]);
+  const [ctnt, setCtnt] = useState<ContentSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
@@ -38,9 +41,9 @@ export default function CategoriesList() {
 
   useEffect(() => {
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories`)
+      .get<ApiResponse<Category[]>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories`)
       .then((response) => {
-        const data: any[] = response.data.data || [];
+        const data = response.data.data || [];
         const unique = data.filter((c, i, arr) => arr.findIndex((x) => x.cateNo === c.cateNo) === i);
         setCategories(unique);
       })
@@ -55,9 +58,9 @@ export default function CategoriesList() {
     setError(null);
 
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories/${selectedCategory.cateNo}?page=${page}`)
+      .get<ApiResponse<ContentList>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/categories/${selectedCategory.cateNo}?page=${page}`)
       .then((response) => {
-        const dataObj = response.data?.data || {};
+        const dataObj = response.data?.data;
         setCtnt(dataObj?.list || []);
         setTotal(dataObj?.totalCount || 0);
         setLoading(false);
@@ -70,10 +73,10 @@ export default function CategoriesList() {
       });
   }, [selectedCategory, page]);
 
-  const categoryUrl = (category: { cateNo: number; cateNm: string }) =>
+  const categoryUrl = (category: CategoryInfo) =>
     `/categories?cateNo=${category.cateNo}&cateName=${encodeURIComponent(category.cateNm)}`;
 
-  const handleCategoryClick = (category: any) => {
+  const handleCategoryClick = (category: CategoryInfo) => {
     router.push(categoryUrl(category));
   };
 
@@ -128,7 +131,7 @@ export default function CategoriesList() {
                     {e.tags && e.tags.length > 0 && (
                       <>
                         <FontAwesomeIcon icon={faTags} />{' '}
-                        {e.tags.map(function (tag: any, idx: number) {
+                        {e.tags.map(function (tag, idx) {
                           return (
                             <span key={tag.tagNo}>
                               <Link
@@ -203,7 +206,7 @@ export default function CategoriesList() {
               </span>
             </div>
             {e.categories && e.categories.length > 0 &&
-              e.categories.map((sub: any, subIdx: number) => (
+              e.categories.map((sub, subIdx) => (
                 <div
                   key={sub.cateNo}
                   className="cate-tree-row cate-tree-row--sub"

@@ -5,11 +5,11 @@ export const useWindowResize = () => {
   const [widthHeight, setWitdhHeight] = useState<number[]>([0, 0]);
 
   useEffect(() => {
-    setWitdhHeight((notUsed) => [window.innerWidth, window.innerHeight]);
+    setWitdhHeight([window.innerWidth, window.innerHeight]);
   }, []);
 
   useEventListener(typeof window !== 'undefined' ? window : null, "resize", () => {
-    setWitdhHeight((notUsed) => [window.innerWidth, window.innerHeight]);
+    setWitdhHeight([window.innerWidth, window.innerHeight]);
   });
 
   return widthHeight;

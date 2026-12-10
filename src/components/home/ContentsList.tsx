@@ -11,6 +11,8 @@ import { faCalendarDays } from '@fortawesome/free-regular-svg-icons';
 import { useEffect, useState } from 'react';
 import { parsePage, PAGE_SIZE } from '@/lib/params';
 import { getErrorMessage } from '@/lib/apiError';
+import type { ApiResponse } from '@/types/api';
+import type { ContentList, ContentSummary } from '@/types/content';
 
 const Pagination = dynamic(() => import('react-js-pagination'), { ssr: false });
 
@@ -19,7 +21,7 @@ export default function ContentsList() {
   const searchParams = useSearchParams();
   const page = parsePage(searchParams.get('page'));
 
-  const [ctnt, setCtnt] = useState<any[]>([]);
+  const [ctnt, setCtnt] = useState<ContentSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
@@ -30,9 +32,9 @@ export default function ContentsList() {
     setError(null);
 
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents?page=${page}`)
+      .get<ApiResponse<ContentList>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents?page=${page}`)
       .then((response) => {
-        const dataObj = response.data?.data || {};
+        const dataObj = response.data?.data;
         const list = dataObj?.list || [];
         const totalCount = dataObj?.totalCount || 0;
 
@@ -85,7 +87,7 @@ export default function ContentsList() {
                   {e.tags && e.tags.length > 0 && (
                     <>
                       <FontAwesomeIcon icon={faTags} />{' '}
-                      {e.tags.map(function (tag: any, idx: number) {
+                      {e.tags.map(function (tag, idx) {
                         return (
                           <span key={tag.tagNo}>
                             <Link

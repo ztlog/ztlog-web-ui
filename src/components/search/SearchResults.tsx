@@ -12,6 +12,8 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { parsePage, SEARCH_PARAM_MAX_LENGTH, PAGE_SIZE } from '@/lib/params';
 import { getErrorMessage } from '@/lib/apiError';
+import type { ApiResponse } from '@/types/api';
+import type { ContentList, ContentSummary } from '@/types/content';
 
 export default function SearchResults() {
   const router = useRouter();
@@ -20,7 +22,7 @@ export default function SearchResults() {
   const param = (searchParams.get('param') || '').trim().slice(0, SEARCH_PARAM_MAX_LENGTH);
   const page = parsePage(searchParams.get('page'));
 
-  const [ctnt, setCtnt] = useState<any[]>([]);
+  const [ctnt, setCtnt] = useState<ContentSummary[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   // 게시물 목록 조회 실패 시 백엔드가 내려준 오류 문구. '게시물이 없습니다.'와 구분해 안내한다.
@@ -32,11 +34,11 @@ export default function SearchResults() {
     setError(null);
 
     axios
-      .get(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents/search`, {
+      .get<ApiResponse<ContentList>>(`${process.env.NEXT_PUBLIC_BE_API_URL}/contents/search`, {
         params: { type, param, page },
       })
       .then((response) => {
-        const dataObj = response.data?.data || {};
+        const dataObj = response.data?.data;
         setCtnt(dataObj?.list || []);
         setTotal(dataObj?.totalCount || 0);
         setLoading(false);
@@ -90,7 +92,7 @@ export default function SearchResults() {
                 {e.tags && e.tags.length > 0 && (
                   <>
                     <FontAwesomeIcon icon={faTags} />{' '}
-                    {e.tags.map(function (tag: any, idx: number) {
+                    {e.tags.map(function (tag, idx) {
                       return (
                         <span key={tag.tagNo}>
                           <Link
