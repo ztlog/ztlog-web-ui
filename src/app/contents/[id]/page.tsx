@@ -55,7 +55,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { content } = result;
 
   const url = `${SITE_URL}/contents/${id}`;
-  const description = toDescription(content.body);
+  const description = toDescription(content.body ?? '');
   return {
     title: `${content.title} | ${SITE_NAME}`,
     description,

@@ -1,19 +1,19 @@
-// 게시물 응답 타입. 백엔드 ztlog-api의 content/category/tag DTO를 그대로 옮겼다.
+// 게시물 응답 타입
 import type { DateTimeString, PageList } from './api';
 
-// 게시물에 붙은 분류(CategoryInfoDto)
+// 게시물에 붙은 분류
 export type CategoryInfo = {
   cateNo: number;
   cateNm: string;
 };
 
-// 게시물에 붙은 태그(TagInfoDto)
+// 게시물에 붙은 태그
 export type TagInfo = {
   tagNo: number;
   tagName: string;
 };
 
-// 목록의 게시물 한 건(ContentListResDto.ContentMainDto)
+// 목록의 게시물 한 건
 export type ContentSummary = {
   ctntNo: number;
   title: string;
@@ -27,11 +27,11 @@ export type ContentSummary = {
   updDttm: DateTimeString;
 };
 
-// 게시물 목록(ContentListResDto)
+// 게시물 목록
 // GET /contents, /contents/search, /categories/{cateNo}, /tags/{tagNo}
 export type ContentList = PageList<ContentSummary>;
 
-// 게시물 상세 응답(GET /front/api/v1/contents/{ctntNo})의 data (ContentResDto)
+// 게시물 상세 응답 (GET /contents/{ctntNo})
 export type ContentDetail = {
   ctntNo: number;
   title: string;

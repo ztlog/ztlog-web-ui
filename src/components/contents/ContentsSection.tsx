@@ -69,7 +69,7 @@ export default function ContentsSection({ post }: { post: ContentDetail }) {
                       >
                         {el.tagName}
                       </Link>
-                      {idx < post.tags!.length - 1 && ', '}
+                      {idx < post.tags.length - 1 && ', '}
                     </span>
                   );
                 })}

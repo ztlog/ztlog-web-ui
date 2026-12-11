@@ -1,4 +1,4 @@
-// 분류 목록 응답 타입(GET /categories → CategoryResDto[]). 백엔드 DTO를 그대로 옮겼다.
+// 분류 목록 응답 타입 (GET /categories)
 import type { DateTimeString } from './api';
 
 export type Category = {

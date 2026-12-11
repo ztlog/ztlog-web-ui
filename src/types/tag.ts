@@ -1,4 +1,4 @@
-// 태그 목록 응답 타입(GET /tags → TagResDto[]). 백엔드 DTO를 그대로 옮겼다.
+// 태그 목록 응답 타입 (GET /tags)
 export type Tag = {
   tagNo: number;
   tagName: string;
